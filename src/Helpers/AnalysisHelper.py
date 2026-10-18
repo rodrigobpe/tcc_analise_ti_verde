@@ -41,3 +41,18 @@ class AnalysisHelper:
 			})
 
 		print(pd.DataFrame(rows).to_string(index=False))
+
+
+	def get_overall_alpha(self):
+		columns = self.__answerHelper.get_answers_value_by_multiple_categories(self.__answerHelper.get_available_categories())
+		df = self.__to_numeric_df(self.__df[columns]).dropna()
+		alpha, ci = pg.cronbach_alpha(data=df)
+
+		result = pd.DataFrame([{
+			'Items': df.shape[1],
+			'Respondentes': len(df),
+			'Alfa de Cronbach': round(alpha, 3),
+			'IC 95%': f"[{ci[0]:.3f}, {ci[1]:.3f}]"
+		}])
+
+		print(result.to_string(index=False))
