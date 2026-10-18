@@ -1,4 +1,4 @@
-from collections import Counter
+from collections import Counter, defaultdict
 from Enums import CategoryEnum, AnswerEnum
 
 class AnswerHelper:
@@ -32,6 +32,9 @@ class AnswerHelper:
 			AnswerEnum.GED2: { 'value': 'GED2 - Qual o percentual de processos de aprovação e assinatura de documentos que acontecem de forma totalmente eletrônica?', 'category': CategoryEnum.GED },
 		}
 
+		self.__black_list_answers: list[AnswerEnum] = [AnswerEnum.G1, AnswerEnum.G2, AnswerEnum.G3]
+		self.__black_list_categories: list[CategoryEnum] = [CategoryEnum.G]
+
 	def get_by_key(self, key: AnswerEnum) -> str:
 		return self.__answers.get(key)
 
@@ -48,6 +51,36 @@ class AnswerHelper:
 		]
 
 		return filtered_keys
+
+	def get_answers_value_by_category(self, category: CategoryEnum) -> list:
+		return [
+			data["value"] for data in self.__answers.values()
+			if data["category"] == category
+		]
+
+	def	get_answers_value_by_multiple_categories(self, categories: list[CategoryEnum]) -> list:
+		results = []
+
+		for category in categories:
+			results.extend(self.get_answers_value_by_category(category))
+
+		return results
+
+	def get_answers_grouped_by_categories(self, categories: list[CategoryEnum]) -> dict:
+		grouped = defaultdict(list)
+
+		for data in self.__answers.values():
+			current_category = data["category"]
+
+			if (current_category in categories): grouped[current_category.value].append(data["value"])
+
+		return dict(grouped)
+
+	def get_available_answers(self):
+		return [self.get_key_value(answer) for answer in self.__answers if answer not in self.__black_list_answers]
+
+	def get_available_categories(self):
+		return [category for category in CategoryEnum if category not in self.__black_list_categories]
 
 	def count_all(self) -> int:
 		return len(self.__answers)

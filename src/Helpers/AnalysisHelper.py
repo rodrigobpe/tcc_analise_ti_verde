@@ -1,0 +1,43 @@
+import pandas as pd
+import pingouin as pg
+from Helpers import AnswerHelper
+
+class AnalysisHelper:
+	def __init__(self):
+		self.__path = "./dados/tcc_dados_normalizados.csv"
+		self.__df = pd.read_csv(self.__path)
+		self.__answerHelper = AnswerHelper()
+
+	def __to_available_df(self) -> pd.DataFrame:
+		return self.__df[self.__answerHelper.get_available_answers()]
+
+	def __to_numeric_df(self, df: pd.DataFrame) -> pd.DataFrame:
+		return df.map(lambda x: float(str(x)[0]) if pd.notna(x) else None)
+
+	def get_median_and_std_by_answers(self):
+		df = self.__to_numeric_df(self.__to_available_df())
+
+		result = pd.DataFrame({
+			'Mediana': df.median(),
+			'Desvio padrão': df.std()
+		})
+
+		print(result)
+
+	def get_alpha_by_category(self):
+		rows = []
+
+		for category in self.__answerHelper.get_available_categories():
+			columns = self.__answerHelper.get_answers_value_by_category(category)
+			df = self.__to_numeric_df(self.__df[columns]).dropna()
+			alpha, ci = pg.cronbach_alpha(data=df)
+
+			rows.append({
+				'Categoria': category.value,
+				'Itens': len(columns),
+				'Respondentes': len(df),
+				'Alfa de Cronbach': round(alpha, 3),
+				'IC 95%': f"[{ci[0]:.3f}, {ci[1]:.3f}]"
+			})
+
+		print(pd.DataFrame(rows).to_string(index=False))
