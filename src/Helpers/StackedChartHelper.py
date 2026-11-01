@@ -6,7 +6,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 from Helpers import AnswerHelper
-from Enums import AnswerEnum
+from Enums import AnswerEnum, ColorEnum
 
 class StackedChartHelper:
 	def __init__(self, output_dir: str = "./resultados/porte"):
@@ -15,7 +15,7 @@ class StackedChartHelper:
 		self.__answerHelper = AnswerHelper()
 		self.__output_dir = output_dir
 		self.__size_column = self.__answerHelper.get_key_value(AnswerEnum.G3)
-		self.__cmap = plt.get_cmap("YlGn")
+		self.__scale = ColorEnum.likert()
 
 	def __get_sizes(self) -> list:
 		sizes = self.__df[self.__size_column].dropna().unique()
@@ -23,7 +23,7 @@ class StackedChartHelper:
 		return sorted(sizes, key=lambda label: int(re.search(r"\d+", label).group()))
 
 	def __short_size_label(self, label: str) -> str:
-		name = label.split("(")[0].replace("Empresa de ", "").replace(" porte", "").replace(" empresa", "").strip().capitalize()
+		name = label.split("(")[0].replace("Empresa de ", "").strip().capitalize()
 		between = re.search(r"Entre (\d+) e (\d+)", label)
 		first_number = re.search(r"\d+", label).group()
 		interval = f"{between.group(1)}-{between.group(2)}" if between else f"{first_number}+"
@@ -34,7 +34,7 @@ class StackedChartHelper:
 		return series.map(lambda x: int(str(x)[0]) if pd.notna(x) else None)
 
 	def __get_color(self, level: int):
-		return self.__cmap(0.2 + 0.7 * (level - 1) / 4)
+		return self.__scale[level - 1]
 
 	def __draw(self, ax, groups: list, labels: list, shares: list, totals: list, levels: list, positions: list = None, width: float = 0.62):
 		positions = positions if positions is not None else list(range(len(groups)))
@@ -46,7 +46,7 @@ class StackedChartHelper:
 
 			for i, (bar, value) in enumerate(zip(bars, values)):
 				if value >= 8:
-					color = "white" if level >= 4 else "black"
+					color = "white" if level in (1, 5) else "black"
 					ax.text(bar.get_x() + bar.get_width() / 2, bottoms[i] + value / 2, f"{value:.0f}%", ha="center", va="center", fontsize=9, color=color)
 
 			bottoms = [b + v for b, v in zip(bottoms, values)]
