@@ -1,6 +1,7 @@
 import pandas as pd
 import pingouin as pg
 from Helpers import AnswerHelper
+from Enums import CategoryEnum
 
 class AnalysisHelper:
 	def __init__(self):
@@ -42,6 +43,20 @@ class AnalysisHelper:
 
 		print(pd.DataFrame(rows).to_string(index=False))
 
+	def get_alpha_without_each_answer(self, category: CategoryEnum):
+		columns = self.__answerHelper.get_answers_value_by_category(category)
+		df = self.__to_numeric_df(self.__df[columns]).dropna()
+		rows = []
+
+		for column in columns:
+			alpha, _ = pg.cronbach_alpha(data=df.drop(columns=column))
+
+			rows.append({
+				'Item excluído': column.split(' - ')[0],
+				'Alfa de Cronbach': round(alpha, 3)
+			})
+
+		print(pd.DataFrame(rows).to_string(index=False))
 
 	def get_overall_alpha(self):
 		columns = self.__answerHelper.get_answers_value_by_multiple_categories(self.__answerHelper.get_available_categories())
